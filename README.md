@@ -45,14 +45,18 @@ endpoints and can break or rate-limit; the picker shows those states.
 
 ## Use
 
-- **Drag** the lyrics to move them; drag the **bottom-right corner** (it
-  lights up on hover) to resize. Position and size are remembered.
+- The card is locked in place. Turn on **Layout mode** in the lyrics
+  settings (or `ipc call lyrics layout true`) to drag it and resize from
+  the bottom-right corner diamond, with centre guides and snap; turn it
+  off to lock again. Position and size are remembered. The cream minus
+  badge on the top-left corner hides the widget; bring it back with
+  `qs -c lyrics-standalone ipc call lyrics toggle`.
 - The **gear / source icon** by the title opens the source picker and
   settings (font, translation, cover colour, motion).
 - IPC, e.g. for keybinds:
 
   ```sh
-  qs -c lyrics-standalone ipc call lyrics toggle
+  qs -c lyrics-standalone ipc call lyrics toggle   # show / hide
   qs -c lyrics-standalone ipc call lyrics picker
   qs -c lyrics-standalone ipc call lyrics refresh
   qs -c lyrics-standalone ipc call lyrics use qq        # this song only
@@ -65,9 +69,57 @@ endpoints and can break or rate-limit; the picker shows those states.
 State lives in `~/.local/state/lyrics-standalone/`, the lyrics cache in
 `~/.cache/lyrics-standalone/` — separate from any SekaiPop install.
 
+## Matugen colours
+
+If a [matugen](https://github.com/InioX/matugen) colours file exists, the
+widget derives its palette from it instead of the built-in one, and follows
+the file as it changes. It looks at, in order:
+
+1. `~/.cache/matugen/colors.json` (`$XDG_CACHE_HOME/matugen/colors.json`)
+2. `~/.config/matugen/colors.json` (`$XDG_CONFIG_HOME/matugen/colors.json`)
+
+No file, or a file it cannot parse, means the built-in palette — nothing to
+configure and no switch. Cover colour still repaints over the palette per
+track, and the light / dark / auto appearance setting works as before.
+
+Expected format: `dark` and `light` objects of Material You role colours as
+hex strings (a top-level `colors` wrapper, `{ "hex": ... }` values and
+camelCase role names are also accepted). With matugen, add a template that
+writes that shape, e.g. `~/.config/matugen/templates/lyrics.json`:
+
+```json
+{
+  "dark": {
+    "primary": "{{colors.primary.dark.hex}}",
+    "on_primary": "{{colors.on_primary.dark.hex}}",
+    "primary_container": "{{colors.primary_container.dark.hex}}",
+    "secondary": "{{colors.secondary.dark.hex}}",
+    "secondary_container": "{{colors.secondary_container.dark.hex}}",
+    "tertiary": "{{colors.tertiary.dark.hex}}",
+    "inverse_primary": "{{colors.inverse_primary.dark.hex}}",
+    "outline": "{{colors.outline.dark.hex}}"
+  },
+  "light": {
+    "primary": "{{colors.primary.light.hex}}",
+    "primary_container": "{{colors.primary_container.light.hex}}",
+    "secondary_container": "{{colors.secondary_container.light.hex}}",
+    "surface": "{{colors.surface.light.hex}}",
+    "surface_variant": "{{colors.surface_variant.light.hex}}"
+  }
+}
+```
+
+and register it in `~/.config/matugen/config.toml`:
+
+```toml
+[templates.lyrics]
+input_path = '~/.config/matugen/templates/lyrics.json'
+output_path = '~/.cache/matugen/colors.json'
+```
+
 ## Notes
 
-Split from SekaiPop's lyrics widget. The theme is fixed to SekaiPop's default
-palette (dark follows the system colour scheme) and cover colour can repaint
-it per track. Edit Desktop, Focus Mode, per-monitor themes/clones and the
+Split from SekaiPop's lyrics widget. The theme is a baked-in cover palette
+unless matugen colours are present (see above); dark follows the system
+colour scheme and cover colour can repaint it per track. Edit Desktop, Focus Mode, per-monitor themes/clones and the
 cava audio-reactive sway are SekaiPop features and are not included.

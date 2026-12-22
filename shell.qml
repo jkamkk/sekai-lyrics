@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import qs.services
 import qs.modules.sekai.desktopWidgets
+import qs.modules.sekai.editMode
 
 // Standalone desktop lyrics: the SekaiPop lyrics widget on its own.
 //   qs -c lyrics-standalone
@@ -14,6 +15,10 @@ ShellRoot {
         id: lyricsLoader
         active: LyricsService.loaded && LyricsService.shown
         sourceComponent: LyricsWidget {}
+    }
+    Variants {
+        model: Quickshell.screens
+        LayoutGuides {}
     }
     Loader {
         active: LyricsService.pickerOpen
@@ -67,6 +72,10 @@ ShellRoot {
             return "motion: " + LyricsService.motionStyle
         }
         function picker(): void { LyricsService.togglePicker("", -1, -1) }
+        function layout(on: bool): string {
+            LyricsService.setLayoutMode(on)
+            return "layout mode: " + (LyricsService.layoutMode ? "on" : "off")
+        }
         function debug(): void { LyricsService.debug = !LyricsService.debug }
         function resetPosition(): void {
             if (lyricsLoader.item) lyricsLoader.item.resetPosition()

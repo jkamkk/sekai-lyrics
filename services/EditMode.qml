@@ -1,13 +1,16 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-// No Edit Desktop standalone: dragging is always allowed, nothing is "editing".
+import qs.services
+// No Edit Desktop standalone: layout mode (LyricsService.layoutMode, from
+// the lyrics settings) is the only "editing" there is. Dragging is allowed
+// only while it is on.
 Singleton {
-    readonly property bool active: false
-    readonly property bool desktopDragAllowed: true
+    readonly property bool active: LyricsService.layoutMode
+    readonly property bool desktopDragAllowed: LyricsService.layoutMode
     readonly property bool compactWindows: false
     readonly property string screenName: ""
     readonly property string editTarget: ""
-    function editing(name) { return false }
+    function editing(name) { return LyricsService.layoutMode }
     function removeFrom(id, screen) {}
 }

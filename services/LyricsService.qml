@@ -35,6 +35,23 @@ Singleton {
 
     // ipc lyrics debug: the lyrics tag shows the clock's numbers (not saved).
     property bool debug: false
+    // Layout mode (settings > Layout mode): drag/resize the card, with the
+    // edit frame and centre guides. Not saved; off on every start.
+    property bool layoutMode: false
+    function setLayoutMode(on) { root.layoutMode = on === true }
+    function toggleLayoutMode() { root.layoutMode = !root.layoutMode }
+    // The card's rect in room coordinates, reported by EditChrome while
+    // layout mode is on so LayoutGuides can light the centre lines.
+    property real layoutCardX: 0
+    property real layoutCardY: 0
+    property real layoutCardW: 0
+    property real layoutCardH: 0
+    property string layoutScreen: ""
+    function reportLayoutCard(x, y, w, h, screen) {
+        root.layoutCardX = x; root.layoutCardY = y
+        root.layoutCardW = w; root.layoutCardH = h
+        root.layoutScreen = screen || ""
+    }
 
     // False until the saved state has been read. Nothing is written before then, or a fresh
     // start would overwrite what is on disk with defaults.

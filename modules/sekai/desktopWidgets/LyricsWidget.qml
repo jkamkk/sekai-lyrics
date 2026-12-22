@@ -86,10 +86,9 @@ PanelWindow {
         pal: win.coverPal || ThemeService.palette
     }
     readonly property var mt: (LyricsService.coverColor && win.coverPal) ? win.coverTheme : win.baseTheme
-    // Cover colours follow the desktop's GNOME colour scheme; the stock system palette must
-    // keep following SekaiPop's own ThemeService.dark (which the Caelestia sync script updates).
-    readonly property bool darkMode: (LyricsService.coverColor && win.coverPal)
-        ? LyricsService.systemDark : ThemeService.dark
+    // Appearance (light / dark / auto) decides, cover colours included:
+    // ThemeService.dark already follows the system scheme in auto.
+    readonly property bool darkMode: ThemeService.dark
 
     property var coverColors: []
     // Worked out whenever the cover is being read - with cover colour on, and also while the source
@@ -202,8 +201,13 @@ PanelWindow {
     // On for the lyrics whatever `EditMode.compactWindows` says (that switch is still the
     // others' and stays off by default): this is the widget that redraws every frame, so a
     // full-screen layer costs the most here.
-    readonly property bool compact: !EditMode.active && !win.gliding && EditMode.screenName === ""
-        && !EditMode.desktopDragAllowed && win.fullW > 0 && win.placed
+    // Standalone: never compact. Switching between the small box and the
+    // full screen when layout mode toggles changes the layer window's
+    // geometry, and the compositor animates that resize while the content
+    // offset changes at once - the card visibly slides. A constant
+    // full-screen window keeps the card still; only the chrome and the
+    // centre guides animate.
+    readonly property bool compact: false
     readonly property real boxPad: Math.ceil((0.16 * Math.max(card.width, card.height) + 24) * win.uiScale)
     readonly property real boxX: win.compact ? Math.max(0, Math.floor(card.x * win.uiScale - win.boxPad)) : 0
     readonly property real boxY: win.compact ? Math.max(0, Math.floor(card.y * win.uiScale - win.boxPad)) : 0
@@ -326,11 +330,17 @@ PanelWindow {
     readonly property bool peekOn: LyricsService.alwaysOnTop && win.workspaceBusy && win.want
         && !EditMode.active && !chrome.dragging
     property bool pointerOver: false
+    // Standalone: the card takes no mouse in normal mode (clicks fall
+    // through), so the sync keys' hover comes from the same compositor
+    // cursor probe as the peek fade.
+    property bool pointerOverCard: false
+    readonly property bool keysProbeOn: win.want && !EditMode.active && !win.demo
     onPeekOnChanged: if (!win.peekOn) win.pointerOver = false
+    onKeysProbeOnChanged: if (!win.keysProbeOn) win.pointerOverCard = false
     Timer {
         interval: 80
         repeat: true
-        running: win.peekOn
+        running: win.peekOn || win.keysProbeOn
         onTriggered: if (!cursorProbe.running) cursorProbe.running = true
     }
     Process {
@@ -344,7 +354,7 @@ PanelWindow {
         return x >= it.x && y >= it.y && x < it.x + it.width && y < it.y + it.height
     }
     function checkPointer(raw) {
-        if (!win.peekOn || !win.screen)
+        if ((!win.peekOn && !win.keysProbeOn) || !win.screen)
             return
         let p
         try { p = JSON.parse(raw) } catch (e) { return }
@@ -358,7 +368,8 @@ PanelWindow {
         const cy = shifter.y + stage.y + card.y * k
         const over = lx >= cx && ly >= cy && lx < cx + card.width * k && ly < cy + card.height * k
         const onKey = win.inside(tagMask, lx, ly) || win.inside(pinMask, lx, ly) || win.inside(transMask, lx, ly)
-        win.pointerOver = over && !onKey
+        win.pointerOver = win.peekOn && over && !onKey
+        win.pointerOverCard = over
     }
     property real peek: win.pointerOver ? 1 : 0
     Behavior on peek {
@@ -391,12 +402,13 @@ PanelWindow {
         Region { item: tagMask }
         Region { item: pinMask }
         Region { item: transMask }
+        Region { item: keysMask }
     }
 
     Item {
         id: cardMask
         readonly property bool grab: EditMode.desktopDragAllowed || EditMode.active || chrome.selected
-        readonly property real m: stage.editing ? 38 : 0
+        readonly property real m: (stage.editing || LyricsService.layoutMode) ? 38 : 0
         readonly property real k: win.uiScale * stage.scale
         readonly property real x1: shifter.x + stage.x + (card.x + card.width + m) * k
         readonly property real y1: shifter.y + stage.y + (card.y + card.height + m) * k
@@ -455,6 +467,25 @@ PanelWindow {
         y: !win.live ? 0 : Math.max(0, Math.round(shifter.y + stage.y + (ry - m) * k))
         width: !win.live ? 0 : Math.ceil((rw + 2 * m) * k)
         height: !win.live ? 0 : Math.ceil((rh + 2 * m) * k)
+    }
+
+    // The sync keys strip (bottom centre of the card): clickable in normal
+    // mode even though the rest of the card lets clicks fall through.
+    Item {
+        id: keysMask
+        readonly property real k: win.uiScale * stage.scale
+        readonly property real m: 8
+        readonly property real cardScale: win.cardScale
+        readonly property real ox: card.x + card.width / 2
+        readonly property real oy: card.y + card.height / 2
+        readonly property real kw: Math.max(syncKeys.width, 460)
+        readonly property real kh: Math.max(syncKeys.height, 48)
+        readonly property real tx: ox + ((card.width - kw) / 2 - card.width / 2) * cardScale
+        readonly property real ty: oy + (card.height - 70 - card.height / 2) * cardScale
+        x: !win.live ? 0 : Math.max(0, Math.round(shifter.x + stage.x + (tx - m) * k))
+        y: !win.live ? 0 : Math.max(0, Math.round(shifter.y + stage.y + (ty - m) * k))
+        width: !win.live ? 0 : Math.ceil((kw + 2 * m) * k)
+        height: !win.live ? 0 : Math.ceil((kh + 2 * m) * k)
     }
 
     // ===== the player =====
@@ -1298,7 +1329,10 @@ PanelWindow {
                         // Only the width is kept: the height and every size inside the card follow
                         // from it (see `zoom` / `px` above).
                         LyricsService.setCardSize(w, 0)
-                        win.place()
+                        // No place() here: it re-clamps the card against the
+                        // room on every resize step, shifting it under the
+                        // pointer mid-drag. onWidthChanged places it once
+                        // the grip is released (chrome.dragging guards it).
                     }
                     onMoved: win.saveSpot(card.x, card.y)
                     onRemoveRequested: EditMode.removeFrom("lyrics", win.screen ? win.screen.name : "")
@@ -2382,8 +2416,8 @@ PanelWindow {
                     id: hover
                 }
 
-                readonly property bool keysOn: hover.hovered && !EditMode.active && cardMask.grab
-                    && !win.demo
+                readonly property bool keysOn: false
+                    && !EditMode.active && !win.demo
 
                 // Built only while pointed at (and while they fade out): four stickers are 56
                 // text items that would otherwise sit there, unseen, for the whole song.
