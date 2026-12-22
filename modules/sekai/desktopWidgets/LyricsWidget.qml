@@ -2526,6 +2526,13 @@ PanelWindow {
                     scale: trackTagArea.pressed ? 0.95 : (trackTag.active ? 1.04 : 1)
                     transformOrigin: Item.Center
                     transform: Translate { y: trackTag.lift }
+                    // Layout grip blur covers the song tag too, not just the lyrics.
+                    layer.enabled: win.gripBlur > 0.002
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: win.gripBlur
+                        blurMax: 48
+                    }
                     x: Math.round((card.width - width) / 2)
                     y: card.height - height - 2
 
