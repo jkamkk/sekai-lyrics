@@ -25,7 +25,6 @@ Needs Node.js. The npm package is only an installer; it runs the same
 curl -fsSL https://raw.githubusercontent.com/jkamkk/sekai-lyrics/main/install.sh | bash
 ```
 
-(The repository is private for now; this works once it is public. Until
 then, clone it manually as below.)
 
 Requirements: **Linux with Wayland and layer-shell support** — Hyprland is
@@ -42,7 +41,7 @@ anything itself. It clones into `~/.config/quickshell/lyrics-standalone`
 2. Clone into your Quickshell config directory:
 
    ```sh
-   git clone <this repo> ~/.config/quickshell/lyrics-standalone
+   git clone https://github.com/jkamkk/sekai-lyrics.git ~/.config/quickshell/lyrics-standalone
    ```
 
 3. Run it:
