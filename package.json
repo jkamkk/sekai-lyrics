@@ -1,6 +1,6 @@
 {
   "name": "sekai-lyrics",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Word-by-word desktop lyrics widget for Quickshell, split from SekaiPop. Installer only: clones the GitHub repository.",
   "license": "GPL-3.0-only",
   "bin": {
