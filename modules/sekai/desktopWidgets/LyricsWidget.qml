@@ -235,6 +235,14 @@ PanelWindow {
     readonly property real revealK: Math.max(0, Math.min(1, win.reveal))
     readonly property real cardScale: (1 + 0.07 * (1 - win.revealK) * (1 - win.revealK)) * (win.placed ? 1 : 0)
     readonly property real cardBlur: Math.pow(1 - win.revealK, 1.4)
+    // Layout mode: while the card is gripped (dragging or resizing) the
+    // lyrics soften into a medium blur, like seeing them through frosted
+    // glass, and sharpen again on release. The chrome outline stays crisp
+    // (the blur rides the lyrics stack's layer, below).
+    property real gripBlur: (LyricsService.layoutMode && chrome.gripped) ? 0.5 : 0
+    Behavior on gripBlur {
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
     readonly property real cardAlpha: {
         const a = Math.min(1, win.revealK * 1.35)
         return a * a * (3 - 2 * a)
@@ -1641,13 +1649,14 @@ PanelWindow {
                     // the line's own velocity blur without leaving a layer standing afterwards.
                     readonly property bool veiled: lyricsStack.veilBlur > 0.004
                     layer.enabled: lyricsStack.seekBlurK > 0.002 || lyricsStack.veiled
+                        || win.gripBlur > 0.002
                     layer.effect: MultiEffect {
                         blurEnabled: true
                         // The dissolve / condense needs a far heavier blur than the seek smear.
-                        blur: lyricsStack.veiled
+                        blur: Math.max(lyricsStack.veiled
                             ? Math.max(lyricsStack.veilBlur, lyricsStack.seekBlurK * 0.3)
-                            : lyricsStack.seekBlurK
-                        blurMax: lyricsStack.veiled ? 64 : 20
+                            : lyricsStack.seekBlurK, win.gripBlur)
+                        blurMax: (lyricsStack.veiled || win.gripBlur > 0.002) ? 48 : 20
                     }
 
                     transform: Translate {
