@@ -40,6 +40,78 @@ Singleton {
     property bool layoutMode: false
     function setLayoutMode(on) { root.layoutMode = on === true }
     function toggleLayoutMode() { root.layoutMode = !root.layoutMode }
+
+    // Autostart (settings > Autostart): a systemd user unit, written and
+    // enabled only when the switch is turned on here -- never at install
+    // time, and hyprland.conf is never touched. The switch reads its state
+    // back from the unit file + `systemctl --user is-enabled`, so what it
+    // shows is what systemd will actually do at login.
+    property bool autostart: false
+    property bool autostartBusy: false
+    property string autostartError: ""
+    readonly property string autostartUnitDir:
+        ((Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config"))
+         + "/systemd/user")
+    readonly property string autostartUnitPath: root.autostartUnitDir + "/sekai-lyrics.service"
+
+    function refreshAutostart() {
+        autostartCheck.exec(["sh", "-c",
+            "test -f \"$1\" && systemctl --user is-enabled sekai-lyrics.service 2>/dev/null",
+            "sh", root.autostartUnitPath])
+    }
+    function setAutostart(on) {
+        if (root.autostartBusy || on === root.autostart)
+            return
+        root.autostartBusy = true
+        root.autostartError = ""
+        // Optimistic: the switch moves now; refreshAutostart() after the
+        // process exits puts it back if systemd said no.
+        root.autostart = on
+        const unit = "[Unit]\n"
+            + "Description=Sekai Lyrics desktop widget\n"
+            + "After=graphical-session.target\n"
+            + "PartOf=graphical-session.target\n"
+            + "\n"
+            + "[Service]\n"
+            + "ExecStart=qs -c sekai-lyrics\n"
+            + "Restart=on-failure\n"
+            + "RestartSec=2\n"
+            + "\n"
+            + "[Install]\n"
+            + "WantedBy=graphical-session.target\n"
+        const script = on
+            ? "mkdir -p \"$2\" && printf '%s' \"$3\" > \"$1\""
+              + " && systemctl --user daemon-reload"
+              + " && systemctl --user enable sekai-lyrics.service"
+            : "systemctl --user disable sekai-lyrics.service; rm -f \"$1\""
+              + "; systemctl --user daemon-reload"
+        autostartProc.exec(["sh", "-c", script, "sh",
+            root.autostartUnitPath, root.autostartUnitDir, unit])
+    }
+    function toggleAutostart() { root.setAutostart(!root.autostart) }
+
+    Process {
+        id: autostartCheck
+        running: true
+        command: ["sh", "-c",
+            "test -f \"$1\" && systemctl --user is-enabled sekai-lyrics.service 2>/dev/null",
+            "sh", root.autostartUnitPath]
+        stdout: StdioCollector {
+            onStreamFinished: root.autostart = text.trim() === "enabled"
+        }
+    }
+    Process {
+        id: autostartProc
+        stderr: StdioCollector { id: autostartStderr }
+        onExited: (exitCode, exitStatus) => {
+            root.autostartBusy = false
+            if (exitCode !== 0) {
+                const msg = autostartStderr.text.trim().split("\n").pop()
+                root.autostartError = msg || ("systemctl exited " + exitCode)
+            }
+            root.refreshAutostart()
+        }
+    }
     // The card's rect in room coordinates, reported by EditChrome while
     // layout mode is on so LayoutGuides can light the centre lines.
     property real layoutCardX: 0

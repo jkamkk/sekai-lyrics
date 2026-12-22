@@ -2104,6 +2104,79 @@ PanelWindow {
                     }
                 }
 
+                // Autostart: systemd user unit, only written/enabled from
+                // here (never at install time). State reads back from
+                // systemd; a failure shows under the row.
+                Item {
+                    id: autostartRow
+                    width: settingsCol.width
+                    height: LyricsService.autostartError !== "" ? 58 : 42
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: 2
+                        anchors.rightMargin: 2
+                        radius: 9
+                        color: mt.surfaceHover
+                        opacity: autostartArea.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 110 } }
+                    }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        y: 13
+                        text: win.tr("Autostart", "开机自启")
+                        color: mt.ink
+                        font.family: mt.fontFamily
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.rightMargin: 14
+                        y: 36
+                        visible: LyricsService.autostartError !== ""
+                        text: LyricsService.autostartError
+                        color: mt.inkSub
+                        opacity: 0.85
+                        font.family: mt.fontFamily
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 14
+                        y: 11
+                        width: 38
+                        height: 20
+                        radius: 10
+                        opacity: LyricsService.autostartBusy ? 0.55 : 1
+                        color: LyricsService.autostart ? mt.accentMint : mt.surfaceDivider
+                        border.width: 1
+                        border.color: LyricsService.autostart ? mt.accentMint : mt.line
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Rectangle {
+                            width: 14
+                            height: 14
+                            radius: 7
+                            y: 3
+                            x: LyricsService.autostart ? parent.width - width - 3 : 3
+                            color: "#ffffff"
+                            Behavior on x {
+                                NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 1.8 }
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: autostartArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: LyricsService.toggleAutostart()
+                    }
+                }
+
                 SettingRow {
                     title: win.tr("Lyrics font", "歌词字体")
                     value: win.lyricFontLabel
