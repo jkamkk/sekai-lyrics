@@ -1,0 +1,28 @@
+# Maintainer: jkamkk
+pkgname=sekai-lyrics
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Standalone desktop lyrics widget for Quickshell, split from SekaiPop"
+arch=('any')
+url="https://github.com/jkamkk/lyrics-standalone"
+license=('GPL-3.0-only')
+depends=('quickshell' 'python')
+optdepends=('python-jieba: Chinese word segmentation'
+            'python-pyicu: Japanese word segmentation'
+            'maplemono-nf-cn: default lyric font')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/jkamkk/lyrics-standalone/archive/refs/tags/v$pkgver.tar.gz")
+# Fill in the real checksum when cutting the release tag.
+sha256sums=('SKIP')
+
+package() {
+    cd "$srcdir/lyrics-standalone-$pkgver"
+    install -dm755 "$pkgdir/usr/share/sekai-lyrics"
+    cp -a assets modules scripts services shaders shell.qml \
+        "$pkgdir/usr/share/sekai-lyrics/"
+    install -Dm755 /dev/stdin "$pkgdir/usr/bin/sekai-lyrics" <<'EOS'
+#!/bin/sh
+exec qs -p /usr/share/sekai-lyrics "$@"
+EOS
+    install -Dm644 README.md "$pkgdir/usr/share/doc/sekai-lyrics/README.md"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/sekai-lyrics/LICENSE"
+}
