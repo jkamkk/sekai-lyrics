@@ -421,7 +421,7 @@ PanelWindow {
     Item {
         id: cardMask
         readonly property bool grab: EditMode.desktopDragAllowed || EditMode.active || chrome.selected
-        readonly property real m: (stage.editing || LyricsService.layoutMode) ? 38 : 0
+        readonly property real m: (stage.editing || LyricsService.layoutMode) ? 64 : 0
         readonly property real k: win.uiScale * stage.scale
         readonly property real x1: shifter.x + stage.x + (card.x + card.width + m) * k
         readonly property real y1: shifter.y + stage.y + (card.y + card.height + m) * k
@@ -1329,6 +1329,7 @@ PanelWindow {
                     id: chrome
                     widgetId: "lyrics"
                     target: card
+                    theme: win.mt
                     roomW: win.roomW
                     roomH: win.roomH
                     screenName: win.screen ? win.screen.name : ""

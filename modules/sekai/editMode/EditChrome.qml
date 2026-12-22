@@ -1,19 +1,22 @@
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import qs.services
 import qs.modules.common
+import qs.modules.common.widgets
 
-// Layout mode's outfit for the card, copied from SekaiPop's Edit Desktop
-// chrome: a cyan outline (mint and thicker while gripped), diamonds on
-// three corners (the bottom-right one is the resize grip), and a cream
-// done badge on the top-left corner that leaves layout mode.
+// Layout mode's outfit for the card: a cyan outline (mint and thicker while
+// gripped), a circular mint-to-cyan DONE key on the top-left, and a concave
+// rounded resize grip hugging the bottom-right corner.
 // Draws nothing, and takes no clicks, while layout mode is off; dragging
 // is the widget's own dragArea, gated on the same switch (EditMode stub).
 // While dragging, the card snaps to the screen centre (each axis on its
 // own, within 12 px) and reports its rect for the centre guides.
 Item {
     id: root
-    readonly property var mt: Theme.of(QsWindow.window)
+    property var theme: null
+    readonly property var mt: theme || Theme.of(QsWindow.window)
     property string widgetId: ""
     property Item target: null
     property real roomW: 0
@@ -107,75 +110,52 @@ Item {
         Behavior on border.color { ColorAnimation { duration: 140 } }
     }
 
-    // ===== corner notes =====
-    Repeater {
-        model: 4
-        Rectangle {
-            required property int index
-            readonly property bool atRight: index === 1 || index === 3
-            readonly property bool atBottom: index === 2 || index === 3
-            readonly property bool grip: root.resizable && index === 3
-            visible: index !== 0
-            width: grip ? 17 : 13
-            height: grip ? 17 : 13
-            radius: 3
-            rotation: 45
-            color: grip ? root.mt.accentMint : root.mt.accentCyan
-            border.width: 2
-            border.color: root.mt.colBorder
-            antialiasing: true
-            x: (atRight ? root.width + 6 : -6) - width / 2
-            y: (atBottom ? root.height + 6 : -6) - height / 2
-            scale: root.gripped ? 1.35 : 1
-            Behavior on scale {
-                NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
-            }
-            // The grip carries a white core so it reads as the draggable one.
-            Rectangle {
-                visible: grip
-                width: 5; height: 5; radius: 2.5
-                anchors.centerIn: parent
-                color: "#ffffff"
-            }
-        }
-    }
-
-    // Top-left done badge: click leaves layout mode.
-    Rectangle {
-        id: minusBadge
-        width: 28; height: 28; radius: 14
-        x: -6 - width / 2
-        y: -6 - height / 2
-        color: minusArea.containsMouse ? Qt.rgba(1,1,1,0.5) : Qt.rgba(1,1,1,0.35)
-        border.width: 1
-        border.color: root.mt.colBorder
-        antialiasing: true
-        scale: root.gripped ? 1.15 : 1
+    // Top-left done button: circular mint-to-cyan key, same material as SekaiPop's DONE.
+    Item {
+        id: doneBadge
+        width: donePill.width
+        height: donePill.height
+        x: (root.target && root.target.x < width) ? 6 : -width / 2
+        y: (root.target && root.target.y < height) ? 6 : -height / 2
+        z: 1
+        scale: doneArea.pressed ? 0.94 : (doneArea.containsMouse ? 1.08 : 1)
         Behavior on scale {
-            NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
-        Canvas {
-            anchors.fill: parent
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-                ctx.strokeStyle = "#2b2f36"
-                ctx.lineWidth = 3
-                ctx.lineCap = "round"
-                ctx.lineJoin = "round"
-                ctx.beginPath()
-                ctx.moveTo(8, 14.5)
-                ctx.lineTo(12, 18.5)
-                ctx.lineTo(20, 9.5)
-                ctx.stroke()
+
+        Pill {
+            id: donePill
+            width: 34
+            height: 34
+            cornerRadius: 17
+            ringWidth: 3
+            shadowDx: 0
+            shadowDy: 3
+            pressed: doneArea.pressed
+            outlineColor: root.mt.line
+            shadowColor: root.mt.lineShadow
+            ringColorTop: root.mt.ringWhite
+            ringColorBottom: root.mt.ringWhite
+            fillGradient: Gradient {
+                GradientStop { position: 0.0; color: root.mt.accentMint }
+                GradientStop { position: 1.0; color: root.mt.accentCyan }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: "check"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 19
+                color: root.mt.colBorder
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
             }
         }
     }
     MouseArea {
-        id: minusArea
-        width: 44; height: 44
-        x: -6 - width / 2
-        y: -6 - height / 2
+        id: doneArea
+        anchors.fill: doneBadge
+        z: 2
         enabled: root.editing
         visible: enabled
         hoverEnabled: true
@@ -184,12 +164,147 @@ Item {
         onClicked: LyricsService.setLayoutMode(false)
     }
 
-    // The resize grip over the bottom-right diamond.
+    // Bottom-right resize handle: a concave rounded grip hugging the card's
+    // bottom-right corner, like the Apple window corner resize affordance.
+    Item {
+        id: gripVisual
+        readonly property real cr: Math.max(10, Math.min(18, root.mt.radiusOuter - 1))
+        readonly property real pad: 8
+        readonly property real s: cr + pad
+        width: s
+        height: s
+        x: root.width - s + 4
+        y: root.height - s + 4
+        z: 2
+        scale: gripArea.pressed ? 0.94 : (gripArea.containsMouse ? 1.06 : 1)
+        transformOrigin: Item.BottomRight
+        Behavior on scale {
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        // Soft glow under the grip on hover/press.
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            opacity: (gripArea.containsMouse || gripArea.pressed) ? 0.3 : 0
+            layer.enabled: opacity > 0.001
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.9
+                blurMax: 18
+                autoPaddingEnabled: true
+            }
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+
+            ShapePath {
+                strokeColor: root.mt.accentMint
+                strokeWidth: 14
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: gripVisual.s
+                startY: gripVisual.pad
+                PathArc {
+                    x: gripVisual.pad
+                    y: gripVisual.s
+                    radiusX: gripVisual.cr
+                    radiusY: gripVisual.cr
+                    useLargeArc: false
+                    direction: PathArc.Clockwise
+                }
+            }
+        }
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            // Dark outline.
+            ShapePath {
+                strokeColor: root.mt.colBorder
+                strokeWidth: 10
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: gripVisual.s
+                startY: gripVisual.pad
+                PathArc {
+                    x: gripVisual.pad
+                    y: gripVisual.s
+                    radiusX: gripVisual.cr
+                    radiusY: gripVisual.cr
+                    useLargeArc: false
+                    direction: PathArc.Clockwise
+                }
+            }
+            // Theme-coloured concave band.
+            ShapePath {
+                strokeColor: root.mt.accentMint
+                strokeWidth: 6
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: gripVisual.s
+                startY: gripVisual.pad
+                PathArc {
+                    x: gripVisual.pad
+                    y: gripVisual.s
+                    radiusX: gripVisual.cr
+                    radiusY: gripVisual.cr
+                    useLargeArc: false
+                    direction: PathArc.Clockwise
+                }
+            }
+            // Thin highlight along the inside of the curve.
+            ShapePath {
+                strokeColor: Qt.rgba(1, 1, 1, 0.45)
+                strokeWidth: 1.4
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: gripVisual.s
+                startY: gripVisual.pad
+                PathArc {
+                    x: gripVisual.pad
+                    y: gripVisual.s
+                    radiusX: gripVisual.cr
+                    radiusY: gripVisual.cr
+                    useLargeArc: false
+                    direction: PathArc.Clockwise
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: gripTag
+        visible: gripArea.pressed || gripArea.containsMouse
+        width: gripText.implicitWidth + 16
+        height: 24
+        radius: 8
+        x: gripVisual.x + gripVisual.width / 2 - width / 2
+        y: gripVisual.y - height - 6
+        z: 3
+        color: root.mt.chipFill
+        border.width: 1
+        border.color: root.mt.line
+        opacity: visible ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+
+        Text {
+            id: gripText
+            anchors.centerIn: parent
+            text: Math.round(root.target ? root.target.width : 0) + " px"
+            color: root.mt.chipInk
+            font.family: root.mt.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.ExtraBold
+            font.styleName: root.mt.fontStyleBold
+        }
+    }
+
     MouseArea {
         id: gripArea
-        width: 57; height: 57
-        x: root.width + 6 - width / 2
-        y: root.height + 6 - height / 2
+        width: 48; height: 48
+        x: gripVisual.x + gripVisual.width / 2 - width / 2
+        y: gripVisual.y + gripVisual.height / 2 - height / 2
+        z: 4
         enabled: root.editing && root.resizable && root.target !== null
         visible: enabled
         hoverEnabled: true

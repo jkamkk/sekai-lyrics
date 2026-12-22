@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.services
@@ -6,13 +7,19 @@ import qs.modules.common
 
 // Layout mode's centre guides: full-screen horizontal/vertical centre
 // lines (mint when the card's centre is on them), click-through via a
-// one-pixel input region, copied from SekaiPop's EditGuides. They grow
-// out from the centre with an elastic ease (EditGuides' guide grow:
-// 260 ms OutCubic, diamond pop 420 ms OutBack overshoot 3) and shrink
-// back the same way; the window stays mapped until the shrink ends.
+// one-pixel input region. The colours follow the widget's active theme,
+// including cover colour. When an axis locks, a soft blurred wave spreads
+// perpendicularly out from that line.
 PanelWindow {
     id: win
-    readonly property var mt: Theme.of(screen)
+
+    readonly property var baseTheme: Theme.of(screen)
+    readonly property var coverTheme: ThemeSet {
+        pal: LyricsService.coverPal || ThemeService.palette
+    }
+    readonly property var mt: (LyricsService.coverColor && LyricsService.coverPal)
+        ? win.coverTheme : win.baseTheme
+
     required property var modelData
     screen: modelData
     readonly property string screenName: win.screen ? win.screen.name : ""
@@ -28,8 +35,7 @@ PanelWindow {
     mask: Region { item: hole }
     Item { id: hole; x: 0; y: 0; width: 1; height: 1 }
 
-    // 0 hidden, 1 fully grown. OutBack overshoots a touch past the edges,
-    // which reads as the lines springing out from the centre diamond.
+    // 0 hidden, 1 fully grown. OutBack overshoots a touch past the edges.
     property real grow: 0
     Behavior on grow {
         NumberAnimation {
@@ -38,44 +44,159 @@ PanelWindow {
             easing.overshoot: 1.4
         }
     }
-    onWantChanged: win.grow = win.want ? 1 : 0
-    Component.onCompleted: win.grow = win.want ? 1 : 0
+
+    // 0..1 expansion of the blurred lock-on wave perpendicular to each line.
+    property real waveX: 0
+    property real waveY: 0
+    NumberAnimation {
+        id: waveXAnim
+        target: win; property: "waveX"
+        from: 0; to: 1
+        duration: 620
+        easing.type: Easing.OutCubic
+    }
+    NumberAnimation {
+        id: waveYAnim
+        target: win; property: "waveY"
+        from: 0; to: 1
+        duration: 620
+        easing.type: Easing.OutCubic
+    }
 
     readonly property real cardCx: LyricsService.layoutCardX + LyricsService.layoutCardW / 2
     readonly property real cardCy: LyricsService.layoutCardY + LyricsService.layoutCardH / 2
-    readonly property bool onCentreX: Math.abs(win.cardCx - win.width / 2) <= 12
-    readonly property bool onCentreY: Math.abs(win.cardCy - win.height / 2) <= 12
+    readonly property bool centreX: Math.abs(win.cardCx - win.width / 2) <= 12
+    readonly property bool centreY: Math.abs(win.cardCy - win.height / 2) <= 12
 
-    // vertical centre line, growing from the centre both ways
-    Rectangle {
-        x: Math.round(win.width / 2) - (win.onCentreX ? 1 : 0)
-        width: win.onCentreX ? 3 : 1
-        height: win.height * Math.max(0, win.grow)
-        y: (win.height - height) / 2
-        color: win.onCentreX ? win.mt.accentMint : win.mt.accentCyan
-        opacity: (win.onCentreX ? 0.95 : 0.45) * Math.min(1, Math.max(0, win.grow) * 2)
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+    onWantChanged: {
+        win.grow = win.want ? 1 : 0
+        if (win.want) {
+            if (win.centreX) waveXAnim.restart()
+            if (win.centreY) waveYAnim.restart()
+        }
     }
-    // horizontal centre line
-    Rectangle {
-        y: Math.round(win.height / 2) - (win.onCentreY ? 1 : 0)
-        height: win.onCentreY ? 3 : 1
-        width: win.width * Math.max(0, win.grow)
-        x: (win.width - width) / 2
-        color: win.onCentreY ? win.mt.accentMint : win.mt.accentCyan
-        opacity: (win.onCentreY ? 0.95 : 0.45) * Math.min(1, Math.max(0, win.grow) * 2)
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+    onCentreXChanged: if (win.centreX && win.want) waveXAnim.restart()
+    onCentreYChanged: if (win.centreY && win.want) waveYAnim.restart()
+    Component.onCompleted: {
+        win.grow = win.want ? 1 : 0
+        if (win.want) {
+            if (win.centreX) waveXAnim.restart()
+            if (win.centreY) waveYAnim.restart()
+        }
     }
-    // centre diamond, popping in with the lines
-    Rectangle {
-        width: 13; height: 13; radius: 3; rotation: 45
-        x: win.width / 2 - width / 2
-        y: win.height / 2 - height / 2
-        scale: Math.max(0, win.grow)
-        color: (win.onCentreX && win.onCentreY) ? win.mt.accentMint : win.mt.accentCyan
-        border.width: 2
-        border.color: win.mt.colBorder
-        opacity: 0.9 * Math.min(1, Math.max(0, win.grow) * 2)
-        antialiasing: true
+
+    Item {
+        id: guides
+        anchors.fill: parent
+        // The whole guide layer stays translucent so it never fights the lyrics.
+        opacity: 0.65
+
+        // Vertical centre line, growing from the centre both ways.
+        Rectangle {
+            x: Math.round(win.width / 2) - (win.centreX ? 1 : 0)
+            width: win.centreX ? 3 : 1
+            height: win.height * Math.max(0, win.grow)
+            y: (win.height - height) / 2
+            color: win.centreX ? win.mt.accentMint : win.mt.accentCyan
+            opacity: (win.centreX ? 1.0 : 0.55) * Math.min(1, Math.max(0, win.grow) * 2)
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.55
+                blurMax: 16
+                autoPaddingEnabled: true
+            }
+        }
+
+        // Horizontal centre line.
+        Rectangle {
+            y: Math.round(win.height / 2) - (win.centreY ? 1 : 0)
+            height: win.centreY ? 3 : 1
+            width: win.width * Math.max(0, win.grow)
+            x: (win.width - width) / 2
+            color: win.centreY ? win.mt.accentMint : win.mt.accentCyan
+            opacity: (win.centreY ? 1.0 : 0.55) * Math.min(1, Math.max(0, win.grow) * 2)
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.55
+                blurMax: 16
+                autoPaddingEnabled: true
+            }
+        }
+
+        // Vertical line locked: two blurred vertical waves travel left/right.
+        Rectangle {
+            visible: win.waveX > 0.001 && win.waveX < 0.999
+            x: Math.round(win.width / 2) - 2 - (win.width / 2) * Math.max(0, win.waveX)
+            y: 0
+            width: 4
+            height: win.height
+            radius: width / 2
+            color: win.mt.accentMint
+            opacity: Math.max(0, 1 - win.waveX) * 0.85
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.9
+                blurMax: 24
+                autoPaddingEnabled: true
+            }
+        }
+        Rectangle {
+            visible: win.waveX > 0.001 && win.waveX < 0.999
+            x: Math.round(win.width / 2) - 2 + (win.width / 2) * Math.max(0, win.waveX)
+            y: 0
+            width: 4
+            height: win.height
+            radius: width / 2
+            color: win.mt.accentMint
+            opacity: Math.max(0, 1 - win.waveX) * 0.85
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.9
+                blurMax: 24
+                autoPaddingEnabled: true
+            }
+        }
+
+        // Horizontal line locked: two blurred horizontal waves travel up/down.
+        Rectangle {
+            visible: win.waveY > 0.001 && win.waveY < 0.999
+            x: 0
+            y: Math.round(win.height / 2) - 2 - (win.height / 2) * Math.max(0, win.waveY)
+            width: win.width
+            height: 4
+            radius: height / 2
+            color: win.mt.accentMint
+            opacity: Math.max(0, 1 - win.waveY) * 0.85
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.9
+                blurMax: 24
+                autoPaddingEnabled: true
+            }
+        }
+        Rectangle {
+            visible: win.waveY > 0.001 && win.waveY < 0.999
+            x: 0
+            y: Math.round(win.height / 2) - 2 + (win.height / 2) * Math.max(0, win.waveY)
+            width: win.width
+            height: 4
+            radius: height / 2
+            color: win.mt.accentMint
+            opacity: Math.max(0, 1 - win.waveY) * 0.85
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.9
+                blurMax: 24
+                autoPaddingEnabled: true
+            }
+        }
     }
 }

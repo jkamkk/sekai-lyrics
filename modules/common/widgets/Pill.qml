@@ -57,6 +57,10 @@ Item {
 
     property color fillColor: classicScope ? mt.pSurface : mt.surface
     property Gradient fillGradient: null
+    // Optional theme overrides for callers drawing a local palette (cover colours).
+    // Transparent keeps the normal ThemeService colours.
+    property color outlineColor: "transparent"
+    property color shadowColor: "transparent"
     property real cornerRadius: height / 2
     property real ringWidth: 8
 
@@ -104,8 +108,9 @@ Item {
         width: root.capWidth
         height: root.capHeight
         radius: root.cornerRadius
-        color: root.capRim ? mt.capShade
-            : (root.classicScope ? mt.pLineShadow : mt.lineShadow)
+        color: root.shadowColor.a > 0 ? root.shadowColor
+            : (root.capRim ? mt.capShade
+                : (root.classicScope ? mt.pLineShadow : mt.lineShadow))
         antialiasing: true
     }
 
@@ -166,8 +171,9 @@ Item {
             anchors.fill: parent
             radius: root.cornerRadius
             border.width: root.borderWidth
-            border.color: root.capRim ? mt.capRim
-                : (root.classicScope ? mt.pLine : mt.line)
+            border.color: root.outlineColor.a > 0 ? root.outlineColor
+                : (root.capRim ? mt.capRim
+                    : (root.classicScope ? mt.pLine : mt.line))
             antialiasing: true
 
             gradient: Gradient {
