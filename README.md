@@ -17,7 +17,7 @@ npx sekai-lyrics
 
 Needs Node.js. The npm package is only an installer; it runs the same
 `install.sh` as below, which clones this repository into
-`~/.config/quickshell/lyrics-standalone`.
+`~/.config/quickshell/sekai-lyrics`.
 
 ## One-command install
 
@@ -33,7 +33,7 @@ Hyprland-native); other wlroots compositors should work with those parts
 degraded. GNOME (no layer-shell), X11, Windows and macOS cannot run it.
 The script checks every dependency below and, if any is missing, prints
 the exact install commands for your distro and stops — it never runs sudo
-itself. It clones into `~/.config/quickshell/lyrics-standalone`
+itself. It clones into `~/.config/quickshell/sekai-lyrics`
 (or updates that checkout with `git pull` if it is already there).
 
 ## Install
@@ -42,16 +42,16 @@ itself. It clones into `~/.config/quickshell/lyrics-standalone`
 2. Clone into your Quickshell config directory:
 
    ```sh
-   git clone https://github.com/jkamkk/sekai-lyrics.git ~/.config/quickshell/lyrics-standalone
+   git clone https://github.com/jkamkk/sekai-lyrics.git ~/.config/quickshell/sekai-lyrics
    ```
 
 3. Run it:
 
    ```sh
-   qs -c lyrics-standalone
+   qs -c sekai-lyrics
    ```
 
-   Autostart: add `exec-once = qs -c lyrics-standalone` to your Hyprland
+   Autostart: add `exec-once = qs -c sekai-lyrics` to your Hyprland
    config, or a systemd user service.
 
 ## Dependencies
@@ -102,20 +102,20 @@ endpoints and can break or rate-limit; the picker shows those states.
   the bottom-right corner diamond, with centre guides and snap; turn it
   off to lock again. Position and size are remembered. The cream minus
   badge on the top-left corner hides the widget; bring it back with
-  `qs -c lyrics-standalone ipc call lyrics toggle`.
+  `qs -c sekai-lyrics ipc call lyrics toggle`.
 - The **gear / source icon** by the title opens the source picker and
   settings (font, translation, cover colour, motion).
 - IPC, e.g. for keybinds:
 
   ```sh
-  qs -c lyrics-standalone ipc call lyrics toggle   # show / hide
-  qs -c lyrics-standalone ipc call lyrics picker
-  qs -c lyrics-standalone ipc call lyrics refresh
-  qs -c lyrics-standalone ipc call lyrics use qq        # this song only
-  qs -c lyrics-standalone ipc call lyrics source auto   # best provider
-  qs -c lyrics-standalone ipc call lyrics sources       # what each found
-  qs -c lyrics-standalone ipc call lyrics pin           # keep over windows
-  qs -c lyrics-standalone ipc call lyrics resetPosition
+  qs -c sekai-lyrics ipc call lyrics toggle   # show / hide
+  qs -c sekai-lyrics ipc call lyrics picker
+  qs -c sekai-lyrics ipc call lyrics refresh
+  qs -c sekai-lyrics ipc call lyrics use qq        # this song only
+  qs -c sekai-lyrics ipc call lyrics source auto   # best provider
+  qs -c sekai-lyrics ipc call lyrics sources       # what each found
+  qs -c sekai-lyrics ipc call lyrics pin           # keep over windows
+  qs -c sekai-lyrics ipc call lyrics resetPosition
   ```
 
 State lives in `~/.local/state/lyrics-standalone/`, the lyrics cache in

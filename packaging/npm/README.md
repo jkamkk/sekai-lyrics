@@ -3,7 +3,7 @@
 The npm package is only an installer: `package.json` + `bin/sekai-lyrics.js`
 + `install.sh`. Running `npx sekai-lyrics` executes the bundled
 `install.sh`, which checks the environment and clones this repository into
-`~/.config/quickshell/lyrics-standalone`.
+`~/.config/quickshell/sekai-lyrics`.
 
 ## Publish
 

@@ -8,7 +8,7 @@
 set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/jkamkk/sekai-lyrics.git}"
-INSTALL_DIR="${INSTALL_DIR:-$HOME/.config/quickshell/lyrics-standalone}"
+INSTALL_DIR="${INSTALL_DIR:-$HOME/.config/quickshell/sekai-lyrics}"
 
 err() { printf 'error: %s\n' "$*" >&2; }
 note() { printf '%s\n' "$*"; }
@@ -118,11 +118,11 @@ cat <<EOF
 
 Installed. Start it with:
 
-    qs -c lyrics-standalone
+    qs -c sekai-lyrics
 
 Hyprland autostart (add to hyprland.conf):
 
-    exec-once = qs -c lyrics-standalone
+    exec-once = qs -c sekai-lyrics
 
 The gear / source icon by the song title opens the source picker and
 settings; turn on Layout mode there to drag and resize the card.
