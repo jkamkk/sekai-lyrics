@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # One-command installer for the standalone desktop lyrics widget.
 #   curl -fsSL https://raw.githubusercontent.com/jkamkk/sekai-lyrics/main/install.sh | bash
+#
+# It checks every dependency the full effect needs and, if any is missing,
+# prints the exact install commands for your distro and stops. It never
+# runs sudo itself.
 set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/jkamkk/sekai-lyrics.git}"
@@ -22,30 +26,72 @@ if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     exit 1
 fi
 
-missing=0
-if ! command -v git >/dev/null 2>&1; then
-    err "git is not installed. Arch: sudo pacman -S git   Debian/Ubuntu: sudo apt install git"
-    missing=1
+# --- distro -----------------------------------------------------------------
+distro=generic
+if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case " ${ID:-} ${ID_LIKE:-} " in
+        *" arch "*) distro=arch ;;
+        *" debian "*|*" ubuntu "*) distro=debian ;;
+        *" fedora "*|*" rhel "*) distro=fedora ;;
+    esac
 fi
-if ! command -v qs >/dev/null 2>&1; then
-    err "Quickshell (qs) is not installed. Arch (AUR): yay -S quickshell-git"
-    err "Other distros: see https://quickshell.org for packages / build instructions."
-    missing=1
-fi
-if ! command -v python3 >/dev/null 2>&1; then
-    err "python3 is not installed (needed for QRC/KRC decoding and word segmentation)."
-    err "Arch: sudo pacman -S python   Debian/Ubuntu: sudo apt install python3"
-    missing=1
-fi
-if ! command -v curl >/dev/null 2>&1; then
-    err "curl is not installed (the lyric providers fetch over curl)."
-    err "Arch: sudo pacman -S curl   Debian/Ubuntu: sudo apt install curl"
-    missing=1
-fi
-[ "$missing" -eq 0 ] || exit 1
 
-command -v jq >/dev/null 2>&1 || \
-    note "note: jq not found; some helper scripts use it (Arch: sudo pacman -S jq)."
+# --- required dependencies (full effect) ------------------------------------
+# qs (Quickshell)        the shell itself
+# cava                   audio tap: beat pulse / sway / climax effects
+# python3 + jieba + PyICU  QRC/KRC decoding, Chinese/Japanese word segmentation
+# curl                   lyric providers fetch over curl
+# git                    this installer clones / updates with it
+# jq                     cached-provider lookup in lyrics-cache.sh
+# hyprctl (Hyprland)     cursor probe; pin/focus behaviour is Hyprland-native
+# wpctl + pw-dump        PipeWire/WirePlumber output-latency compensation
+# setpriv (util-linux)   cava / helper processes die with the shell
+# fc-list (fontconfig)   font detection for the picker
+# Fonts: Google Sans Flex (UI text), Material Symbols Rounded (icon fallback).
+#        Maple Mono NF CN (default lyrics font) is optional: the settings
+#        font picker installs it in one click, this script does not.
+missing=()
+for cmd in qs cava python3 curl git jq hyprctl wpctl pw-dump setpriv fc-list; do
+    command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+done
+if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import jieba' >/dev/null 2>&1 || missing+=("python-jieba")
+    python3 -c 'import icu' >/dev/null 2>&1 || missing+=("python-pyicu")
+fi
+if command -v fc-list >/dev/null 2>&1; then
+    fonts="$(fc-list : family 2>/dev/null || true)"
+    grep -qiF "Google Sans Flex" <<<"$fonts" || missing+=("font:Google Sans Flex")
+    grep -qiF "Material Symbols Rounded" <<<"$fonts" || missing+=("font:Material Symbols Rounded")
+fi
+
+if [ "${#missing[@]}" -gt 0 ]; then
+    err "missing dependencies for the full effect: ${missing[*]}"
+    err "install them first (this script does not run sudo), then re-run:"
+    case "$distro" in
+        arch)
+            err "  sudo pacman -S --needed quickshell cava python python-jieba python-pyicu curl git jq hyprland wireplumber pipewire util-linux fontconfig ttf-material-symbols-variable"
+            ;;
+        debian)
+            err "  sudo apt install cava python3 python3-jieba python3-icu curl git jq wireplumber pipewire util-linux fontconfig fonts-material-symbols-rounded"
+            err "  # Quickshell and Hyprland are not in Debian/Ubuntu repos; see https://quickshell.org and https://hypr.land"
+            ;;
+        fedora)
+            err "  sudo dnf install cava python3 python3-jieba python3-pyicu curl git jq hyprland wireplumber pipewire util-linux fontconfig"
+            err "  # Quickshell: see https://quickshell.org for packages / build instructions"
+            ;;
+        *)
+            err "  install: quickshell, cava, python3 + jieba + PyICU, curl, git, jq,"
+            err "           Hyprland (hyprctl), wireplumber (wpctl), pipewire (pw-dump),"
+            err "           util-linux (setpriv), fontconfig (fc-list)"
+            err "  Quickshell packages / build instructions: https://quickshell.org"
+            ;;
+    esac
+    err "  # Google Sans Flex (UI font, SIL OFL): download from Google Fonts and"
+    err "  # drop the .ttf into ~/.local/share/fonts, then run: fc-cache -f"
+    exit 1
+fi
 
 # --- clone or update --------------------------------------------------------
 if [ -d "$INSTALL_DIR/.git" ]; then
@@ -61,15 +107,11 @@ else
     git clone "$REPO_URL" "$INSTALL_DIR"
 fi
 
-# --- optional dependencies (never auto-installed) ---------------------------
-if ! python3 -c 'import jieba, icu' >/dev/null 2>&1; then
-    note "optional: jieba + PyICU give dictionary word segmentation for Chinese/Japanese"
-    note "          lines (rule-based fallback otherwise):  pip install --user jieba PyICU"
-fi
-if command -v fc-list >/dev/null 2>&1 && ! fc-list | grep -qi 'Maple Mono'; then
-    note "optional: the Maple Mono NF CN font is the default lyrics font; the settings"
-    note "          font picker can install it in one click, or pick any installed font."
-fi
+# --- optional ---------------------------------------------------------------
+command -v matugen >/dev/null 2>&1 || \
+    note "optional: matugen colours are picked up automatically if a matugen colours file exists."
+command -v gsettings >/dev/null 2>&1 || \
+    note "optional: gsettings (glib2) lets the auto appearance follow the system colour scheme."
 
 # --- done -------------------------------------------------------------------
 cat <<EOF

@@ -28,16 +28,17 @@ curl -fsSL https://raw.githubusercontent.com/jkamkk/sekai-lyrics/main/install.sh
 then, clone it manually as below.)
 
 Requirements: **Linux with Wayland and layer-shell support** — Hyprland is
-the most complete; other wlroots compositors should work. GNOME (no
-layer-shell), X11, Windows and macOS cannot run it. You also need
-[Quickshell](https://quickshell.org), `git`, `python3` and `curl`; the
-script checks for them and tells you what is missing instead of installing
-anything itself. It clones into `~/.config/quickshell/lyrics-standalone`
+the most complete (pin/focus behaviour and the cursor probe are
+Hyprland-native); other wlroots compositors should work with those parts
+degraded. GNOME (no layer-shell), X11, Windows and macOS cannot run it.
+The script checks every dependency below and, if any is missing, prints
+the exact install commands for your distro and stops — it never runs sudo
+itself. It clones into `~/.config/quickshell/lyrics-standalone`
 (or updates that checkout with `git pull` if it is already there).
 
 ## Install
 
-1. Install Quickshell (and `curl`, `jq`, `python3`).
+1. Install the required dependencies below.
 2. Clone into your Quickshell config directory:
 
    ```sh
@@ -55,13 +56,38 @@ anything itself. It clones into `~/.config/quickshell/lyrics-standalone`
 
 ## Dependencies
 
-- **python3** — QRC/KRC decoding and word segmentation scripts.
-- **jieba + PyICU** (optional) — dictionary word segmentation for Chinese /
-  Japanese lines. Without them segmentation falls back to rule-based cutting:
-  `pip install jieba PyICU` (or your distro's packages).
-- **Maple Mono NF CN** (optional) — the default lyrics font. The picker has a
-  one-click install; without it the system font is used. Any installed font
-  can be picked in the settings instead.
+Required for the full effect (the installer checks all of these):
+
+| Dependency | What it does |
+|---|---|
+| [Quickshell](https://quickshell.org) (`qs`) | the shell itself |
+| `cava` | audio tap: beat pulse, sway and climax effects |
+| `python3` + `jieba` + `PyICU` | QRC/KRC decoding; Chinese/Japanese dictionary word segmentation |
+| `curl` | lyric providers fetch over curl |
+| `git` | installer clone/update |
+| `jq` | cached-provider lookup |
+| Hyprland (`hyprctl`) | cursor probe; pin/focus behaviour |
+| PipeWire + WirePlumber (`pw-dump`, `wpctl`) | output-latency compensation |
+| `util-linux` (`setpriv`), `fontconfig` (`fc-list`) | process cleanup, font detection |
+| Google Sans Flex font | UI text (free on Google Fonts, SIL OFL; drop the .ttf in `~/.local/share/fonts`) |
+| Material Symbols Rounded font | icon fallback (Arch: `ttf-material-symbols-variable`) |
+
+On Arch, one line covers most of it:
+
+```sh
+sudo pacman -S --needed quickshell cava python python-jieba python-pyicu curl git jq hyprland wireplumber pipewire util-linux fontconfig ttf-material-symbols-variable
+```
+
+Optional:
+
+- **Maple Mono NF CN** — the default lyrics font. Not installed by the
+  installer: the settings font picker installs it in one click (or AUR
+  `maplemono-nf-cn`); without it the system font is used, and any installed
+  font can be picked instead.
+- **matugen** — if a matugen colours file exists the palette follows it
+  (see below); without it the built-in palette is used.
+- **gsettings** (glib2) — lets the auto appearance follow the system
+  colour scheme; without it, pick light/dark in the settings.
 
 Apple Music (Spicy Lyrics) needs your own API key: the picker walks you
 through getting one. It is stored only in

@@ -6,16 +6,20 @@ pkgdesc="Standalone desktop lyrics widget for Quickshell, split from SekaiPop"
 arch=('any')
 url="https://github.com/jkamkk/sekai-lyrics"
 license=('GPL-3.0-only')
-depends=('quickshell' 'python')
-optdepends=('python-jieba: Chinese word segmentation'
-            'python-pyicu: Japanese word segmentation'
-            'maplemono-nf-cn: default lyric font')
+# Google Sans Flex (UI font) has no Arch package: get it from Google Fonts
+# and drop the .ttf in ~/.local/share/fonts; without it UI text falls back.
+depends=('quickshell' 'cava' 'python' 'python-jieba' 'python-pyicu'
+         'curl' 'git' 'jq' 'hyprland' 'wireplumber' 'pipewire'
+         'util-linux' 'fontconfig' 'ttf-material-symbols-variable')
+optdepends=('maplemono-nf-cn: default lyric font (or one-click install in settings)'
+            'matugen: palette follows your matugen colours'
+            'glib2: auto appearance follows the system colour scheme')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/jkamkk/sekai-lyrics/archive/refs/tags/v$pkgver.tar.gz")
 # Fill in the real checksum when cutting the release tag.
 sha256sums=('SKIP')
 
 package() {
-    cd "$srcdir/lyrics-standalone-$pkgver"
+    cd "$srcdir/sekai-lyrics-$pkgver"
     install -dm755 "$pkgdir/usr/share/sekai-lyrics"
     cp -a assets modules scripts services shaders shell.qml \
         "$pkgdir/usr/share/sekai-lyrics/"
