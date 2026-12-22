@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # One-command installer for the standalone desktop lyrics widget.
-#   curl -fsSL https://raw.githubusercontent.com/jkamkk/lyrics-standalone/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/jkamkk/sekai-lyrics/main/install.sh | bash
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/jkamkk/lyrics-standalone.git}"
+REPO_URL="${REPO_URL:-https://github.com/jkamkk/sekai-lyrics.git}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.config/quickshell/lyrics-standalone}"
 
 err() { printf 'error: %s\n' "$*" >&2; }

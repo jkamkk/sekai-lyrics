@@ -22,7 +22,7 @@ Needs Node.js. The npm package is only an installer; it runs the same
 ## One-command install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jkamkk/lyrics-standalone/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/jkamkk/sekai-lyrics/main/install.sh | bash
 ```
 
 (The repository is private for now; this works once it is public. Until

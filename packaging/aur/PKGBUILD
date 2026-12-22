@@ -4,13 +4,13 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="Standalone desktop lyrics widget for Quickshell, split from SekaiPop"
 arch=('any')
-url="https://github.com/jkamkk/lyrics-standalone"
+url="https://github.com/jkamkk/sekai-lyrics"
 license=('GPL-3.0-only')
 depends=('quickshell' 'python')
 optdepends=('python-jieba: Chinese word segmentation'
             'python-pyicu: Japanese word segmentation'
             'maplemono-nf-cn: default lyric font')
-source=("$pkgname-$pkgver.tar.gz::https://github.com/jkamkk/lyrics-standalone/archive/refs/tags/v$pkgver.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::https://github.com/jkamkk/sekai-lyrics/archive/refs/tags/v$pkgver.tar.gz")
 # Fill in the real checksum when cutting the release tag.
 sha256sums=('SKIP')
 
