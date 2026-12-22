@@ -473,6 +473,7 @@ PanelWindow {
     // mode even though the rest of the card lets clicks fall through.
     Item {
         id: keysMask
+        readonly property bool on: card.keysOn
         readonly property real k: win.uiScale * stage.scale
         readonly property real m: 8
         readonly property real cardScale: win.cardScale
@@ -482,10 +483,10 @@ PanelWindow {
         readonly property real kh: Math.max(syncKeys.height, 48)
         readonly property real tx: ox + ((card.width - kw) / 2 - card.width / 2) * cardScale
         readonly property real ty: oy + (card.height - 70 - card.height / 2) * cardScale
-        x: !win.live ? 0 : Math.max(0, Math.round(shifter.x + stage.x + (tx - m) * k))
-        y: !win.live ? 0 : Math.max(0, Math.round(shifter.y + stage.y + (ty - m) * k))
-        width: !win.live ? 0 : Math.ceil((kw + 2 * m) * k)
-        height: !win.live ? 0 : Math.ceil((kh + 2 * m) * k)
+        x: (!win.live || !on) ? 0 : Math.max(0, Math.round(shifter.x + stage.x + (tx - m) * k))
+        y: (!win.live || !on) ? 0 : Math.max(0, Math.round(shifter.y + stage.y + (ty - m) * k))
+        width: (!win.live || !on) ? 0 : Math.ceil((kw + 2 * m) * k)
+        height: (!win.live || !on) ? 0 : Math.ceil((kh + 2 * m) * k)
     }
 
     // ===== the player =====
