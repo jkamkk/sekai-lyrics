@@ -107,6 +107,15 @@ else
     git clone "$REPO_URL" "$INSTALL_DIR"
 fi
 
+# --- launcher ---------------------------------------------------------------
+mkdir -p "$HOME/.local/bin"
+cat > "$HOME/.local/bin/sekai-lyrics" <<LAUNCHER
+#!/bin/sh
+exec qs -c sekai-lyrics "\$@"
+LAUNCHER
+chmod +x "$HOME/.local/bin/sekai-lyrics"
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) note "~/.local/bin is not on PATH; add it to use the sekai-lyrics command." ;; esac
+
 # --- optional ---------------------------------------------------------------
 command -v matugen >/dev/null 2>&1 || \
     note "optional: matugen colours are picked up automatically if a matugen colours file exists."
@@ -118,11 +127,11 @@ cat <<EOF
 
 Installed. Start it with:
 
-    qs -c sekai-lyrics
+    sekai-lyrics
 
 Hyprland autostart (add to hyprland.conf):
 
-    exec-once = qs -c sekai-lyrics
+    exec-once = sekai-lyrics
 
 The gear / source icon by the song title opens the source picker and
 settings; turn on Layout mode there to drag and resize the card.
