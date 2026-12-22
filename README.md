@@ -25,8 +25,6 @@ Needs Node.js. The npm package is only an installer; it runs the same
 curl -fsSL https://raw.githubusercontent.com/jkamkk/sekai-lyrics/main/install.sh | bash
 ```
 
-then, clone it manually as below.)
-
 Requirements: **Linux with Wayland and layer-shell support** — Hyprland is
 the most complete (pin/focus behaviour and the cursor probe are
 Hyprland-native); other wlroots compositors should work with those parts
@@ -66,20 +64,21 @@ Required for the full effect (the installer checks all of these):
 | `curl` | lyric providers fetch over curl |
 | `git` | installer clone/update |
 | `jq` | cached-provider lookup |
-| Hyprland (`hyprctl`) | cursor probe; pin/focus behaviour |
 | PipeWire + WirePlumber (`pw-dump`, `wpctl`) | output-latency compensation |
 | `util-linux` (`setpriv`), `fontconfig` (`fc-list`) | process cleanup, font detection |
 | Google Sans Flex font | UI text (free on Google Fonts, SIL OFL; drop the .ttf in `~/.local/share/fonts`) |
-| Material Symbols Rounded font | icon fallback (Arch: `ttf-material-symbols-variable`) |
+| Material Symbols Rounded font | icon fallback (Arch: `ttf-material-symbols-variable`; other distros: download the .ttf from google/material-design-icons into `~/.local/share/fonts`) |
 
 On Arch, one line covers most of it:
 
 ```sh
-sudo pacman -S --needed quickshell cava python python-jieba python-pyicu curl git jq hyprland wireplumber pipewire util-linux fontconfig ttf-material-symbols-variable
+sudo pacman -S --needed quickshell cava python python-jieba python-pyicu curl git jq wireplumber pipewire util-linux fontconfig ttf-material-symbols-variable
 ```
 
 Optional:
 
+- **Hyprland** (`hyprctl`) — cursor probe and pin/focus behaviour;
+  other wlroots compositors run with those parts degraded.
 - **Maple Mono NF CN** — the default lyrics font. Not installed by the
   installer: the settings font picker installs it in one click (or AUR
   `maplemono-nf-cn`); without it the system font is used, and any installed
@@ -173,5 +172,7 @@ output_path = '~/.cache/matugen/colors.json'
 
 Split from SekaiPop's lyrics widget. The theme is a baked-in cover palette
 unless matugen colours are present (see above); dark follows the system
-colour scheme and cover colour can repaint it per track. Edit Desktop, Focus Mode, per-monitor themes/clones and the
-cava audio-reactive sway are SekaiPop features and are not included.
+colour scheme and cover colour can repaint it per track. The cava
+audio-reactive effects (beat pulse, sway, climax) are included and need
+`cava` installed. Edit Desktop, Focus Mode and per-monitor themes/clones
+are SekaiPop features and are not included.

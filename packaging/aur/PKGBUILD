@@ -9,9 +9,10 @@ license=('GPL-3.0-only')
 # Google Sans Flex (UI font) has no Arch package: get it from Google Fonts
 # and drop the .ttf in ~/.local/share/fonts; without it UI text falls back.
 depends=('quickshell' 'cava' 'python' 'python-jieba' 'python-pyicu'
-         'curl' 'git' 'jq' 'hyprland' 'wireplumber' 'pipewire'
+         'curl' 'git' 'jq' 'wireplumber' 'pipewire'
          'util-linux' 'fontconfig' 'ttf-material-symbols-variable')
-optdepends=('maplemono-nf-cn: default lyric font (or one-click install in settings)'
+optdepends=('hyprland: cursor probe and pin/focus behaviour'
+            'maplemono-nf-cn: default lyric font (or one-click install in settings)'
             'matugen: palette follows your matugen colours'
             'glib2: auto appearance follows the system colour scheme')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/jkamkk/sekai-lyrics/archive/refs/tags/v$pkgver.tar.gz")

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // sekai-lyrics installer: runs the bundled install.sh, which checks the
 // environment (Linux, Wayland, git, quickshell, python3) and clones the
-// widget from GitHub into ~/.config/quickshell/lyrics-standalone.
+// widget from GitHub into ~/.config/quickshell/sekai-lyrics.
 "use strict";
 
 const { spawn } = require("child_process");
