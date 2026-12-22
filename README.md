@@ -101,20 +101,20 @@ endpoints and can break or rate-limit; the picker shows those states.
   the bottom-right corner diamond, with centre guides and snap; turn it
   off to lock again. Position and size are remembered. The cream minus
   badge on the top-left corner hides the widget; bring it back with
-  `qs -c sekai-lyrics ipc call lyrics toggle`.
+  `sekai-lyrics ipc call lyrics toggle`.
 - The **gear / source icon** by the title opens the source picker and
   settings (font, translation, cover colour, motion).
 - IPC, e.g. for keybinds:
 
   ```sh
-  qs -c sekai-lyrics ipc call lyrics toggle   # show / hide
-  qs -c sekai-lyrics ipc call lyrics picker
-  qs -c sekai-lyrics ipc call lyrics refresh
-  qs -c sekai-lyrics ipc call lyrics use qq        # this song only
-  qs -c sekai-lyrics ipc call lyrics source auto   # best provider
-  qs -c sekai-lyrics ipc call lyrics sources       # what each found
-  qs -c sekai-lyrics ipc call lyrics pin           # keep over windows
-  qs -c sekai-lyrics ipc call lyrics resetPosition
+  sekai-lyrics ipc call lyrics toggle   # show / hide
+  sekai-lyrics ipc call lyrics picker
+  sekai-lyrics ipc call lyrics refresh
+  sekai-lyrics ipc call lyrics use qq        # this song only
+  sekai-lyrics ipc call lyrics source auto   # best provider
+  sekai-lyrics ipc call lyrics sources       # what each found
+  sekai-lyrics ipc call lyrics pin           # keep over windows
+  sekai-lyrics ipc call lyrics resetPosition
   ```
 
 State lives in `~/.local/state/lyrics-standalone/`, the lyrics cache in

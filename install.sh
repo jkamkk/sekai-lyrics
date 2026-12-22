@@ -110,7 +110,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
     err "  # drop the .ttf into ~/.local/share/fonts, then run: fc-cache -f"
     if [ "$distro" != arch ]; then
         err "  # Material Symbols Rounded (icon font, Apache-2.0): no package in"
-        err "  # your distro repos; download MaterialSymbolsRounded.ttf from"
+        err "  # your distro repos; download variablefont/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf from"
         err "  # https://github.com/google/material-design-icons and drop it into"
         err "  # ~/.local/share/fonts, then run: fc-cache -f"
     fi
