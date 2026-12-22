@@ -236,9 +236,11 @@ PanelWindow {
     readonly property real cardScale: (1 + 0.07 * (1 - win.revealK) * (1 - win.revealK)) * (win.placed ? 1 : 0)
     readonly property real cardBlur: Math.pow(1 - win.revealK, 1.4)
     // Layout mode: while the card is gripped (dragging or resizing) the
-    // lyrics soften into a medium blur, like seeing them through frosted
-    // glass, and sharpen again on release. The chrome outline stays crisp
-    // (the blur rides the lyrics stack's layer, below).
+    // whole card content (lyrics, song tag, pin/translation keys) softens
+    // into a medium blur, like seeing it through frosted glass, and
+    // sharpens again on release. One layer on the content container below
+    // does it all; the chrome outline/diamonds/badge sit outside it and
+    // stay crisp.
     property real gripBlur: (LyricsService.layoutMode && chrome.gripped) ? 0.5 : 0
     Behavior on gripBlur {
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
@@ -1378,6 +1380,22 @@ PanelWindow {
                     }
                 }
 
+                // Everything the card shows, in one container so the layout
+                // grip blur is a single layer over all of it (lyrics, search
+                // beads, song tag, pin/translation keys) instead of one blur
+                // per piece. The chrome (z 50) and the drag area (z 1) stay
+                // outside: chrome crisp, dragging untouched.
+                Item {
+                    id: cardContent
+                    anchors.fill: parent
+                    z: 2
+                    layer.enabled: win.gripBlur > 0.002
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: win.gripBlur
+                        blurMax: 48
+                    }
+
                 // ===== the lyrics stack container =====
                 // Encapsulates fluid playback state dynamics (pause freeze & play wake)
                 // and cinematic seek cross-fade glide transitions without jarring cuts.
@@ -1649,14 +1667,13 @@ PanelWindow {
                     // the line's own velocity blur without leaving a layer standing afterwards.
                     readonly property bool veiled: lyricsStack.veilBlur > 0.004
                     layer.enabled: lyricsStack.seekBlurK > 0.002 || lyricsStack.veiled
-                        || win.gripBlur > 0.002
                     layer.effect: MultiEffect {
                         blurEnabled: true
                         // The dissolve / condense needs a far heavier blur than the seek smear.
-                        blur: Math.max(lyricsStack.veiled
+                        blur: lyricsStack.veiled
                             ? Math.max(lyricsStack.veilBlur, lyricsStack.seekBlurK * 0.3)
-                            : lyricsStack.seekBlurK, win.gripBlur)
-                        blurMax: (lyricsStack.veiled || win.gripBlur > 0.002) ? 48 : 20
+                            : lyricsStack.seekBlurK
+                        blurMax: lyricsStack.veiled ? 48 : 20
                     }
 
                     transform: Translate {
@@ -2526,13 +2543,6 @@ PanelWindow {
                     scale: trackTagArea.pressed ? 0.95 : (trackTag.active ? 1.04 : 1)
                     transformOrigin: Item.Center
                     transform: Translate { y: trackTag.lift }
-                    // Layout grip blur covers the song tag too, not just the lyrics.
-                    layer.enabled: win.gripBlur > 0.002
-                    layer.effect: MultiEffect {
-                        blurEnabled: true
-                        blur: win.gripBlur
-                        blurMax: 48
-                    }
                     x: Math.round((card.width - width) / 2)
                     y: card.height - height - 2
 
@@ -2575,6 +2585,7 @@ PanelWindow {
                             card.x + card.width / 2, card.y, card.height)
                     }
                 }
+                } // cardContent
             }
         }
     }
