@@ -9,6 +9,16 @@ SimpMusic), a grouped source picker with per-song pinning and manual search,
 translations (source first, machine fallback), Simplified/Traditional
 conversion, a lyrics font picker, and cover-colour theming.
 
+## Install with npx
+
+```sh
+npx sekai-lyrics
+```
+
+Needs Node.js. The npm package is only an installer; it runs the same
+`install.sh` as below, which clones this repository into
+`~/.config/quickshell/lyrics-standalone`.
+
 ## One-command install
 
 ```sh

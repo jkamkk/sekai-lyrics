@@ -1,0 +1,32 @@
+{
+  "name": "sekai-lyrics",
+  "version": "0.1.0",
+  "description": "Word-by-word desktop lyrics widget for Quickshell, split from SekaiPop. Installer only: clones the GitHub repository.",
+  "license": "GPL-3.0-only",
+  "bin": {
+    "sekai-lyrics": "bin/sekai-lyrics.js"
+  },
+  "files": [
+    "bin",
+    "install.sh",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "os": [
+    "linux"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jkamkk/lyrics-standalone.git"
+  },
+  "keywords": [
+    "quickshell",
+    "lyrics",
+    "wayland",
+    "hyprland",
+    "desktop-widget"
+  ]
+}
