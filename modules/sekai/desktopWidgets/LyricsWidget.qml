@@ -307,9 +307,12 @@ PanelWindow {
     // raise this small interactive surface above transparent desktop layers so the title
     // hit area remains clickable even when no floating window happens to be present.
     readonly property bool workspaceBusy: FocusService.busyOn(win.screen ? win.screen.name : "")
-    WlrLayershell.layer: (chrome.raised || WallpaperService.restacking) ? WlrLayer.Bottom
-        : ((LyricsService.alwaysOnTop || win.unpinHold) ? WlrLayer.Overlay
-            : (win.workspaceBusy ? WlrLayer.Bottom : WlrLayer.Overlay))
+    // Layout mode stays on the overlay even while gripped (chrome.raised
+    // would drop it to Bottom, under the windows being arranged around).
+    WlrLayershell.layer: LyricsService.layoutMode ? WlrLayer.Overlay
+        : ((chrome.raised || WallpaperService.restacking) ? WlrLayer.Bottom
+            : ((LyricsService.alwaysOnTop || win.unpinHold) ? WlrLayer.Overlay
+                : (win.workspaceBusy ? WlrLayer.Bottom : WlrLayer.Overlay)))
 
     // Unpinning over an application: the card dissolves where it is, on top, instead of
     // dropping under the windows at once (which read as it simply vanishing). It stays on the
