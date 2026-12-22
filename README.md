@@ -9,6 +9,23 @@ SimpMusic), a grouped source picker with per-song pinning and manual search,
 translations (source first, machine fallback), Simplified/Traditional
 conversion, a lyrics font picker, and cover-colour theming.
 
+## One-command install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jkamkk/lyrics-standalone/main/install.sh | bash
+```
+
+(The repository is private for now; this works once it is public. Until
+then, clone it manually as below.)
+
+Requirements: **Linux with Wayland and layer-shell support** — Hyprland is
+the most complete; other wlroots compositors should work. GNOME (no
+layer-shell), X11, Windows and macOS cannot run it. You also need
+[Quickshell](https://quickshell.org), `git`, `python3` and `curl`; the
+script checks for them and tells you what is missing instead of installing
+anything itself. It clones into `~/.config/quickshell/lyrics-standalone`
+(or updates that checkout with `git pull` if it is already there).
+
 ## Install
 
 1. Install Quickshell (and `curl`, `jq`, `python3`).
