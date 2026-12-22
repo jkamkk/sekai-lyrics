@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import qs.services
 import qs.modules.common
-import qs.modules.common.widgets
 
 // Layout mode's outfit for the card, copied from SekaiPop's Edit Desktop
 // chrome: a cyan outline (mint and thicker while gripped), diamonds on
@@ -117,8 +116,8 @@ Item {
             readonly property bool atBottom: index === 2 || index === 3
             readonly property bool grip: root.resizable && index === 3
             visible: index !== 0
-            width: grip ? 20 : 13
-            height: grip ? 20 : 13
+            width: grip ? 17 : 13
+            height: grip ? 17 : 13
             radius: 3
             rotation: 45
             color: grip ? root.mt.accentMint : root.mt.accentCyan
@@ -131,15 +130,11 @@ Item {
             Behavior on scale {
                 NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
             }
-            // The grip carries a resize icon so it reads as the draggable
-            // one. Counter-rotated: the diamond itself sits at 45 degrees.
-            MaterialIcon {
+            // The grip carries a white core so it reads as the draggable one.
+            Rectangle {
                 visible: grip
+                width: 5; height: 5; radius: 2.5
                 anchors.centerIn: parent
-                rotation: -45
-                name: "open_in_full"
-                size: 13
-                fill: 1
                 color: "#ffffff"
             }
         }
