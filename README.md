@@ -33,6 +33,10 @@ The script checks every dependency below and, if any is missing, prints
 the exact install commands for your distro and stops — it never runs sudo
 itself. It clones into `~/.config/quickshell/sekai-lyrics`
 (or updates that checkout with `git pull` if it is already there).
+Re-running the installer to update also restarts the widget if it is
+already running (systemd user service or started manually), so the new
+code takes effect immediately; if it is already up to date, the running
+widget is left alone.
 
 ## Install
 
