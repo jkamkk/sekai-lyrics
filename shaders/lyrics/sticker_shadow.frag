@@ -37,6 +37,19 @@ layout(std140, binding = 0) uniform buf {
     float riseLen;   // px the float's ramp is long (0 = 1.3 letters, the old default)
 } u;
 layout(binding = 1) uniform sampler2D source;
+// Glyph coverage from the white mask texture. The alpha channel alone is not
+// trusted: on some Qt/driver combinations (seen on Intel Iris Xe, Qt 6.12.1,
+// both RHI backends) the texture background alpha is not a clean 0, and the
+// outline/shadow dilation then paints the whole word box dark. The background
+// RGB is still 0 there, so capping alpha by the brightest RGB channel kills
+// the dirty background. The cap is 1.5x, not 1x: subpixel antialiasing makes
+// the brightest channel run ahead of alpha at the edges (measured on AMD:
+// max(rgb) alone is visibly bolder), and with the headroom this returns alpha
+// unchanged wherever the texture is clean -- pixel-identical at mip 0 and 1.
+float coverage(vec4 t) {
+    return min(t.a, max(max(t.r, t.g), t.b) * 1.5);
+}
+
 
 // Same shape as sticker.frag (see there for why: crest, steep leading edge, long tail, shallow
 // trough behind it).
@@ -115,7 +128,7 @@ void main() {
         fragColor = vec4(0.0);
         return;
     }
-    float a = textureLod(source, suv, 0.0).a;
+    float a = coverage(textureLod(source, suv, 0.0));
     // A piece further off the wall throws a fainter shadow: light spreads with distance.
     a /= 1.0 + 0.55 * max(0.0, liftPx);
     fragColor = vec4(0.0, 0.0, 0.0, a) * u.qt_Opacity;
