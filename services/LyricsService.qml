@@ -59,6 +59,25 @@ Singleton {
             "test -f \"$1\" && systemctl --user is-enabled sekai-lyrics.service 2>/dev/null",
             "sh", root.autostartUnitPath])
     }
+    // The autostart unit. ExecStart reads the render-backend file the
+    // settings write (see setRenderBackend) because QSG_RHI_BACKEND has to
+    // be set before the process starts; an explicitly set environment
+    // variable wins, and anything but "vulkan" in the file means OpenGL.
+    // In a unit file $$ is a literal $ for the shell.
+    function autostartUnitText() {
+        return "[Unit]\n"
+            + "Description=Sekai Lyrics desktop widget\n"
+            + "After=graphical-session.target\n"
+            + "PartOf=graphical-session.target\n"
+            + "\n"
+            + "[Service]\n"
+            + "ExecStart=/bin/sh -c 'if [ -z \"$$QSG_RHI_BACKEND\" ]; then _f=\"$${XDG_CONFIG_HOME:-$$HOME/.config}/lyrics-standalone/render-backend\"; _b=$$(cat \"$$_f\" 2>/dev/null); case \"$$_b\" in vulkan) QSG_RHI_BACKEND=vulkan ;; *) QSG_RHI_BACKEND=opengl ;; esac; export QSG_RHI_BACKEND; fi; exec qs -c sekai-lyrics'\n"
+            + "Restart=on-failure\n"
+            + "RestartSec=2\n"
+            + "\n"
+            + "[Install]\n"
+            + "WantedBy=graphical-session.target\n"
+    }
     function setAutostart(on) {
         if (root.autostartBusy || on === root.autostart)
             return
@@ -67,18 +86,7 @@ Singleton {
         // Optimistic: the switch moves now; refreshAutostart() after the
         // process exits puts it back if systemd said no.
         root.autostart = on
-        const unit = "[Unit]\n"
-            + "Description=Sekai Lyrics desktop widget\n"
-            + "After=graphical-session.target\n"
-            + "PartOf=graphical-session.target\n"
-            + "\n"
-            + "[Service]\n"
-            + "ExecStart=qs -c sekai-lyrics\n"
-            + "Restart=on-failure\n"
-            + "RestartSec=2\n"
-            + "\n"
-            + "[Install]\n"
-            + "WantedBy=graphical-session.target\n"
+        const unit = root.autostartUnitText()
         const script = on
             ? "mkdir -p \"$2\" && printf '%s' \"$3\" > \"$1\""
               + " && systemctl --user daemon-reload"
@@ -100,6 +108,7 @@ Singleton {
             onStreamFinished: root.autostart = text.trim() === "enabled"
         }
     }
+    Process { id: renderBackendProc }
     Process {
         id: autostartProc
         stderr: StdioCollector { id: autostartStderr }
@@ -183,6 +192,18 @@ Singleton {
     property string motionStyle: "spring"
     // The picker menu language: "en" (default) or "zh".
     property string menuLang: "en"
+    // Render backend for the next start: "opengl" (default) or "vulkan".
+    // Some OpenGL drivers hand the word textures a dirty alpha and the
+    // words get dark boxes; Vulkan is the way out on those machines.
+    // QSG_RHI_BACKEND is read before QML loads, so the choice is also
+    // written to a plain file the launcher and the autostart unit read.
+    property string renderBackend: "opengl"
+    readonly property string configHome:
+        (Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config"))
+    readonly property string renderBackendFile:
+        root.configHome + "/lyrics-standalone/render-backend"
+    readonly property string launcherPath:
+        (Quickshell.env("HOME") || "") + "/.local/bin/sekai-lyrics"
     // Font for the lyric stickers: "" = the default stack (Maple Mono NF CN, then the theme
     // font); a family name picked in the menu replaces the first entry.
     property string lyricFont: ""
@@ -1158,6 +1179,42 @@ Singleton {
     function setMenuLang(v) {
         root.menuLang = String(v || "en") === "zh" ? "zh" : "en"
         root.persist()
+    }
+    function setRenderBackend(v) {
+        root.renderBackend = String(v || "") === "vulkan" ? "vulkan" : "opengl"
+        root.persist()
+        root.applyRenderBackend()
+    }
+    // Write the backend file, and bring the start paths up to date with it:
+    // an existing launcher is rewritten only when it is one of ours (the
+    // old two-line script or this template, marker comment and all) -- a
+    // hand-edited launcher is left alone. An existing autostart unit of
+    // ours is rewritten to the current template and reloaded; whether it
+    // is enabled does not change. Takes effect on the next start.
+    function applyRenderBackend() {
+        const launcher = "#!/bin/sh\n"
+            + "# sekai-lyrics launcher: render backend from the settings file (OpenGL unless Vulkan was picked).\n"
+            + "if [ -z \"$QSG_RHI_BACKEND\" ]; then\n"
+            + "    _backend_file=\"${XDG_CONFIG_HOME:-$HOME/.config}/lyrics-standalone/render-backend\"\n"
+            + "    _backend=$(cat \"$_backend_file\" 2>/dev/null)\n"
+            + "    case \"$_backend\" in\n"
+            + "        vulkan) QSG_RHI_BACKEND=vulkan ;;\n"
+            + "        *) QSG_RHI_BACKEND=opengl ;;\n"
+            + "    esac\n"
+            + "    export QSG_RHI_BACKEND\n"
+            + "fi\n"
+            + "exec qs -p \"" + Quickshell.shellDir + "\" \"$@\"\n"
+        const script = "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\""
+            + "; if [ -f \"$3\" ] && { grep -q '^# sekai-lyrics launcher' \"$3\""
+            + " || { [ \"$(wc -l < \"$3\")\" -eq 2 ]"
+            + " && grep -Eq '^exec qs -p \".*\" \"\\$@\"$' \"$3\"; }; }; then"
+            + " printf '%s' \"$5\" > \"$3\" && chmod +x \"$3\"; fi"
+            + "; if [ -f \"$4\" ] && grep -q 'Description=Sekai Lyrics' \"$4\""
+            + " && grep -q 'sekai-lyrics' \"$4\"; then"
+            + " printf '%s' \"$6\" > \"$4\" && systemctl --user daemon-reload; fi"
+        renderBackendProc.exec(["sh", "-c", script, "sh",
+            root.renderBackendFile, root.renderBackend, root.launcherPath,
+            root.autostartUnitPath, launcher, root.autostartUnitText()])
     }
     function setLyricFont(v) {
         root.lyricFont = String(v || "").trim()
@@ -3060,6 +3117,7 @@ Singleton {
             markerStand: root.markerStand,
             motionStyle: root.motionStyle,
             menuLang: root.menuLang,
+            renderBackend: root.renderBackend,
             lyricFont: root.lyricFont,
             offsets: root.offsets
         })
@@ -3108,6 +3166,8 @@ Singleton {
                 root.motionStyle = s.motionStyle === "smooth" ? "smooth" : "spring"
             if (s.menuLang === "en" || s.menuLang === "zh")
                 root.menuLang = s.menuLang
+            if (s.renderBackend === "opengl" || s.renderBackend === "vulkan")
+                root.renderBackend = s.renderBackend
             if (typeof s.lyricFont === "string")
                 root.lyricFont = s.lyricFont
             if (typeof s.source === "string" && (s.source === "auto" || root.providerIds.indexOf(s.source) >= 0))

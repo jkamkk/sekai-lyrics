@@ -71,6 +71,10 @@ ShellRoot {
             LyricsService.setMotionStyle(v)
             return "motion: " + LyricsService.motionStyle
         }
+        function backend(v: string): string {
+            LyricsService.setRenderBackend(v)
+            return "render backend: " + LyricsService.renderBackend + " (next start)"
+        }
         function picker(): void { LyricsService.togglePicker("", -1, -1) }
         function layout(on: bool): string {
             LyricsService.setLayoutMode(on)

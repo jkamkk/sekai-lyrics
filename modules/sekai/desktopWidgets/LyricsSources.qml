@@ -1874,6 +1874,76 @@ PanelWindow {
                             }
                         }
 
+                        // Render backend, like the appearance row. QSG_RHI_BACKEND is
+                        // read before QML loads, so this only bites on the next start;
+                        // Vulkan is the escape hatch for OpenGL drivers that draw dark
+                        // boxes around the words.
+                        Item {
+                            width: settingsCol.width
+                            height: 54
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.leftMargin: 2
+                                anchors.rightMargin: 2
+                                radius: 9
+                                color: mt.surfaceHover
+                                opacity: backendArea.containsMouse ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 110 } }
+                            }
+                            MouseArea {
+                                id: backendArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                            }
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
+                                y: 9
+                                text: win.tr("Render backend", "渲染后端")
+                                color: mt.ink
+                                font.family: mt.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
+                                y: 31
+                                text: win.tr("Applies on next start", "下次启动生效")
+                                color: mt.inkSub
+                                opacity: 0.85
+                                font.family: mt.fontFamily
+                                font.pixelSize: 11
+                            }
+                            Row {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 14
+                                Repeater {
+                                    model: [
+                                        { id: "opengl", label: "OpenGL" },
+                                        { id: "vulkan", label: "Vulkan" }
+                                    ]
+                                    delegate: Text {
+                                        required property var modelData
+                                        text: modelData.label
+                                        color: LyricsService.renderBackend === modelData.id ? mt.accentCyan : mt.inkSub
+                                        font.family: mt.fontFamily
+                                        font.pixelSize: 12
+                                        font.weight: LyricsService.renderBackend === modelData.id ? Font.DemiBold : Font.Normal
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            anchors.margins: -5
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: LyricsService.setRenderBackend(modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+
 
                         // Global lyric offset: + is later, - is earlier, tap the value to reset.
                         Item {

@@ -140,6 +140,16 @@ fi
 mkdir -p "$HOME/.local/bin"
 cat > "$HOME/.local/bin/sekai-lyrics" <<LAUNCHER
 #!/bin/sh
+# sekai-lyrics launcher: render backend from the settings file (OpenGL unless Vulkan was picked).
+if [ -z "\$QSG_RHI_BACKEND" ]; then
+    _backend_file="\${XDG_CONFIG_HOME:-\$HOME/.config}/lyrics-standalone/render-backend"
+    _backend=\$(cat "\$_backend_file" 2>/dev/null)
+    case "\$_backend" in
+        vulkan) QSG_RHI_BACKEND=vulkan ;;
+        *) QSG_RHI_BACKEND=opengl ;;
+    esac
+    export QSG_RHI_BACKEND
+fi
 exec qs -p "$INSTALL_DIR" "\$@"
 LAUNCHER
 chmod +x "$HOME/.local/bin/sekai-lyrics"
