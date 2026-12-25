@@ -61,8 +61,9 @@ Singleton {
     }
     // The autostart unit. ExecStart reads the render-backend file the
     // settings write (see setRenderBackend) because QSG_RHI_BACKEND has to
-    // be set before the process starts; an explicitly set environment
-    // variable wins, and anything but "vulkan" in the file means OpenGL.
+    // be set before the process starts. The file always wins here -- the
+    // setting is the choice, an inherited environment variable is not --
+    // and anything but "vulkan" in the file means OpenGL.
     // In a unit file $$ is a literal $ for the shell.
     function autostartUnitText() {
         return "[Unit]\n"
@@ -71,7 +72,7 @@ Singleton {
             + "PartOf=graphical-session.target\n"
             + "\n"
             + "[Service]\n"
-            + "ExecStart=/bin/sh -c 'if [ -z \"$$QSG_RHI_BACKEND\" ]; then _f=\"$${XDG_CONFIG_HOME:-$$HOME/.config}/lyrics-standalone/render-backend\"; _b=$$(cat \"$$_f\" 2>/dev/null); case \"$$_b\" in vulkan) QSG_RHI_BACKEND=vulkan ;; *) QSG_RHI_BACKEND=opengl ;; esac; export QSG_RHI_BACKEND; fi; exec qs -c sekai-lyrics'\n"
+            + "ExecStart=/bin/sh -c '_f=\"$${XDG_CONFIG_HOME:-$$HOME/.config}/lyrics-standalone/render-backend\"; _b=$$(cat \"$$_f\" 2>/dev/null); case \"$$_b\" in vulkan) QSG_RHI_BACKEND=vulkan ;; *) QSG_RHI_BACKEND=opengl ;; esac; export QSG_RHI_BACKEND; exec qs -c sekai-lyrics'\n"
             + "Restart=on-failure\n"
             + "RestartSec=2\n"
             + "\n"
@@ -108,7 +109,19 @@ Singleton {
             onStreamFinished: root.autostart = text.trim() === "enabled"
         }
     }
-    Process { id: renderBackendProc }
+    // Own pid, for the render-backend restart helper: it has to know which
+    // process to stop on the manual path, and whether this instance is the
+    // service's main process. Quickshell does not expose it; a child's
+    // $PPID is this process.
+    property int ownPid: 0
+    Process {
+        running: true
+        command: ["sh", "-c", "printf %s $PPID"]
+        stdout: StdioCollector {
+            onStreamFinished: root.ownPid = parseInt(text.trim()) || 0
+        }
+    }
+    Process { id: renderRestartProc }
     Process {
         id: autostartProc
         stderr: StdioCollector { id: autostartStderr }
@@ -192,11 +205,12 @@ Singleton {
     property string motionStyle: "spring"
     // The picker menu language: "en" (default) or "zh".
     property string menuLang: "en"
-    // Render backend for the next start: "opengl" (default) or "vulkan".
-    // Some OpenGL drivers hand the word textures a dirty alpha and the
-    // words get dark boxes; Vulkan is the way out on those machines.
-    // QSG_RHI_BACKEND is read before QML loads, so the choice is also
-    // written to a plain file the launcher and the autostart unit read.
+    // Render backend: "opengl" (default) or "vulkan". Some OpenGL drivers
+    // hand the word textures a dirty alpha and the words get dark boxes;
+    // Vulkan is the way out on those machines. QSG_RHI_BACKEND is read
+    // before QML loads, so picking one restarts the widget on it at once
+    // (see setRenderBackend), and the choice is also written to a plain
+    // file the launcher and the autostart unit read on later starts.
     property string renderBackend: "opengl"
     readonly property string configHome:
         (Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config"))
@@ -204,6 +218,12 @@ Singleton {
         root.configHome + "/lyrics-standalone/render-backend"
     readonly property string launcherPath:
         (Quickshell.env("HOME") || "") + "/.local/bin/sekai-lyrics"
+    // Where lyrics-state.sh keeps the snapshot; the restart helper needs
+    // it to put renderBackend back if a Vulkan start falls back.
+    readonly property string stateFile:
+        ((Quickshell.env("XDG_STATE_HOME")
+          || ((Quickshell.env("HOME") || "") + "/.local/state"))
+         + "/lyrics-standalone/lyrics.json")
     // Font for the lyric stickers: "" = the default stack (Maple Mono NF CN, then the theme
     // font); a family name picked in the menu replaces the first entry.
     property string lyricFont: ""
@@ -1180,19 +1200,30 @@ Singleton {
         root.menuLang = String(v || "en") === "zh" ? "zh" : "en"
         root.persist()
     }
+    // Picking a backend restarts the widget on it immediately: the helper
+    // script writes the backend file, brings the launcher/autostart unit
+    // up to date, then restarts (systemctl when this instance is the
+    // service, kill + relaunch when it was started by hand) and falls
+    // back to OpenGL if a Vulkan start never answers. Same value is a
+    // no-op -- the helper's health check is a same-value ipc call, so
+    // this must not restart. Returns whether a restart is coming.
+    property bool renderRestartPending: false
     function setRenderBackend(v) {
-        root.renderBackend = String(v || "") === "vulkan" ? "vulkan" : "opengl"
-        root.persist()
-        root.applyRenderBackend()
+        const backend = String(v || "") === "vulkan" ? "vulkan" : "opengl"
+        if (backend === root.renderBackend || !root.loaded)
+            return false
+        root.renderBackend = backend
+        // Flush the state now and restart only once the saver has actually
+        // written it (see saver.onExited): persist() is debounced, and a
+        // restart inside that window would lose the choice and anything
+        // else just changed.
+        saveTimer.stop()
+        root.renderRestartPending = true
+        saver.save(root.snapshot())
+        return true
     }
-    // Write the backend file, and bring the start paths up to date with it:
-    // an existing launcher is rewritten only when it is one of ours (the
-    // old two-line script or this template, marker comment and all) -- a
-    // hand-edited launcher is left alone. An existing autostart unit of
-    // ours is rewritten to the current template and reloaded; whether it
-    // is enabled does not change. Takes effect on the next start.
-    function applyRenderBackend() {
-        const launcher = "#!/bin/sh\n"
+    function launcherText() {
+        return "#!/bin/sh\n"
             + "# sekai-lyrics launcher: render backend from the settings file (OpenGL unless Vulkan was picked).\n"
             + "if [ -z \"$QSG_RHI_BACKEND\" ]; then\n"
             + "    _backend_file=\"${XDG_CONFIG_HOME:-$HOME/.config}/lyrics-standalone/render-backend\"\n"
@@ -1204,17 +1235,16 @@ Singleton {
             + "    export QSG_RHI_BACKEND\n"
             + "fi\n"
             + "exec qs -p \"" + Quickshell.shellDir + "\" \"$@\"\n"
-        const script = "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\""
-            + "; if [ -f \"$3\" ] && { grep -q '^# sekai-lyrics launcher' \"$3\""
-            + " || { [ \"$(wc -l < \"$3\")\" -eq 2 ]"
-            + " && grep -Eq '^exec qs -p \".*\" \"\\$@\"$' \"$3\"; }; }; then"
-            + " printf '%s' \"$5\" > \"$3\" && chmod +x \"$3\"; fi"
-            + "; if [ -f \"$4\" ] && grep -q 'Description=Sekai Lyrics' \"$4\""
-            + " && grep -q 'sekai-lyrics' \"$4\"; then"
-            + " printf '%s' \"$6\" > \"$4\" && systemctl --user daemon-reload; fi"
-        renderBackendProc.exec(["sh", "-c", script, "sh",
-            root.renderBackendFile, root.renderBackend, root.launcherPath,
-            root.autostartUnitPath, launcher, root.autostartUnitText()])
+    }
+    function spawnRenderRestart() {
+        renderRestartProc.exec(["sh",
+            Directories.script("lyrics/render-backend-restart.sh"),
+            root.renderBackend, root.renderBackendFile, root.launcherPath,
+            root.autostartUnitPath, root.launcherText(),
+            root.autostartUnitText(), Quickshell.shellDir,
+            String(root.ownPid),
+            Quickshell.env("INVOCATION_ID") ? "1" : "0",
+            root.stateFile])
     }
     function setLyricFont(v) {
         root.lyricFont = String(v || "").trim()
@@ -3298,6 +3328,11 @@ Singleton {
                 const json = saver.pending
                 saver.pending = null
                 saver.exec(["sh", root.script, "save", json])
+            } else if (root.renderRestartPending) {
+                // The backend choice is on disk; now the helper may
+                // restart us on it.
+                root.renderRestartPending = false
+                root.spawnRenderRestart()
             }
         }
     }

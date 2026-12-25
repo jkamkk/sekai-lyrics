@@ -1875,9 +1875,9 @@ PanelWindow {
                         }
 
                         // Render backend, like the appearance row. QSG_RHI_BACKEND is
-                        // read before QML loads, so this only bites on the next start;
-                        // Vulkan is the escape hatch for OpenGL drivers that draw dark
-                        // boxes around the words.
+                        // read before QML loads, so picking one restarts the widget
+                        // on it at once; Vulkan is the escape hatch for OpenGL
+                        // drivers that draw dark boxes around the words.
                         Item {
                             width: settingsCol.width
                             height: 54
@@ -1909,7 +1909,7 @@ PanelWindow {
                                 anchors.left: parent.left
                                 anchors.leftMargin: 12
                                 y: 31
-                                text: win.tr("Applies on next start", "下次启动生效")
+                                text: win.tr("Restarts immediately", "立即重启生效")
                                 color: mt.inkSub
                                 opacity: 0.85
                                 font.family: mt.fontFamily
